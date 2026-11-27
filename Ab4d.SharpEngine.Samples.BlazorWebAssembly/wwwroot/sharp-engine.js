@@ -49,7 +49,7 @@ export function initWebGLCanvas(canvasId, useMSAA, preserveDrawingBuffer, subscr
             context = canvas.getContext('webgl', { antialias: useMSAA, preserveDrawingBuffer: preserveDrawingBuffer });
 
             if (context) {
-                logWarn("WebGL 2.0 is not supported. Using WebGL 1.0 but some features may not work.")
+                logWarn("WebGL 2.0 is not supported. Using WebGL 1.0 but some features may not work.");
                 webglVersion = "1";
             }
             else {
