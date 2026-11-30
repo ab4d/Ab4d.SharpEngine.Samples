@@ -174,17 +174,17 @@ public abstract class CommonSample
     {
         var filteredXmlNodeList = new List<System.Xml.XmlNode>();
 
-        var xmlDcoument = new System.Xml.XmlDocument();
-        xmlDcoument.Load(samplesXmlFilePath);
+        var xmlDocument = new System.Xml.XmlDocument();
+        xmlDocument.Load(samplesXmlFilePath);
 
-        if (xmlDcoument.DocumentElement == null)
+        if (xmlDocument.DocumentElement == null)
         {
             showErrorAction?.Invoke("Cannot load Samples.xml");
             return filteredXmlNodeList;
         }
 
 
-        var xmlNodeList = xmlDcoument.DocumentElement.SelectNodes("/Samples/Sample");
+        var xmlNodeList = xmlDocument.DocumentElement.SelectNodes("/Samples/Sample");
 
         if (xmlNodeList == null || xmlNodeList.Count == 0)
         {
