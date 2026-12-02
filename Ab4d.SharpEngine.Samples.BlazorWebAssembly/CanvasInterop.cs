@@ -30,6 +30,7 @@ public partial class CanvasInterop : ICanvasInterop
     private const string SpectorScriptUrl = "https://cdn.jsdelivr.net/npm/spectorjs@0.9.30/dist/spector.bundle.js";
     
     private static bool _isInitializeCalled;
+    private static Task? _initializeInteropTask;
     
     private static CanvasInterop? _initialInterop;
     private static List<CanvasInterop>? _additionalInteropObjects;
@@ -154,13 +155,17 @@ public partial class CanvasInterop : ICanvasInterop
     }
     
     #region static Initialize method and GetCanvasInterop
-    public static async Task InitializeInterop(string? sharpEngineJsFileUrl = null)
+    public static Task InitializeInterop(string? sharpEngineJsFileUrl = null)
     {
-        if (_isInitializeCalled)
-            return;
-
         _isInitializeCalled = true;
 
+        // When this method is called multiple times (for example, from multiple SharpEngineSceneView controls), then the same Task is returned,
+        // so all callers can await until the interop is fully initialized.
+        return _initializeInteropTask ??= InitializeInteropInt(sharpEngineJsFileUrl);
+    }
+
+    private static async Task InitializeInteropInt(string? sharpEngineJsFileUrl)
+    {
         if (!OperatingSystem.IsBrowser())
             throw new SharpEngineException("Ab4d.SharpEngine.Web can be used only in Blazor WebAssembly.");
 
