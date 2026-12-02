@@ -666,7 +666,7 @@ const pointerEnter = (e) => {
     if (isPinchZooming)
         return;
 
-    interop.OnPointerUpJsCallback(e.currentTarget.id, e.offsetX, e.offsetY, e.buttons, getKeyboardModifiers(e));
+    interop.OnPointerEnterJsCallback(e.currentTarget.id, e.offsetX, e.offsetY, e.buttons, getKeyboardModifiers(e));
 }
 
 const pointerLeave = (e) => {
@@ -678,7 +678,7 @@ const pointerLeave = (e) => {
     if (isPinchZooming)
         return;
 
-    interop.OnPointerUpJsCallback(e.currentTarget.id, e.offsetX, e.offsetY, e.buttons, getKeyboardModifiers(e));
+    interop.OnPointerLeaveJsCallback(e.currentTarget.id, e.offsetX, e.offsetY, e.buttons, getKeyboardModifiers(e));
 }
 
 const mouseWheel = (e) => {
