@@ -1,8 +1,7 @@
-﻿using ReactiveUI;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 
-namespace Ab4d.SharpEngine.Samples.AvaloniaUI.CrossPlatform.ViewModels
+namespace Ab4d.SharpEngine.Samples.AvaloniaUI.CrossPlatform.ViewModels;
+
+public abstract class ViewModelBase : ObservableObject
 {
-    public class ViewModelBase : ReactiveObject
-    {
-    }
 }

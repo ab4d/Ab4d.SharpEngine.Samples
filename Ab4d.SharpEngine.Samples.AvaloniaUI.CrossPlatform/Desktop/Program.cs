@@ -1,6 +1,5 @@
 ﻿using Avalonia;
 using System;
-using ReactiveUI.Avalonia;
 
 namespace Ab4d.SharpEngine.Samples.AvaloniaUI.CrossPlatform.Desktop
 {
@@ -26,11 +25,8 @@ namespace Ab4d.SharpEngine.Samples.AvaloniaUI.CrossPlatform.Desktop
 
             return AppBuilder.Configure<App>()
                 .UsePlatformDetect()
-#if !AVALONIA_12 
-                .WithInterFont() // Only for Avalonia v11
-#endif
-                .LogToTrace()
-                .UseReactiveUI(uiBuilder => {});
+                .WithInterFont() 
+                .LogToTrace();
         }
     }
 }
