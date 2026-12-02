@@ -14,7 +14,7 @@
   </Design.DataContext>
 
     <Grid Name="RootGrid">
-        <Border>
+        <Border Name="RootBorder">
             <Border.Background>
                 <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
                     <GradientStop Offset="0" Color="White" />
@@ -23,7 +23,7 @@
             </Border.Background>
         </Border>
 
-      <avaloniaUi:SharpEngineSceneView x:Name="MainSceneView" PresentationType="SharedTexture" />
+      <!--<avaloniaUi:SharpEngineSceneView x:Name="MainSceneView" PresentationType="SharedTexture" />-->
 
       <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" BorderBrush="Black" BorderThickness="2" Background="#AAFFFFFF" Margin="5">
           <StackPanel Orientation="Vertical" Margin="10 5 10 8">

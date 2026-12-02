@@ -1,0 +1,32 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <PropertyGroup>
+    <AssemblyName>Ab4d.SharpEngine.Samples.AvaloniaUI.CrossPlatform.Browser</AssemblyName>
+    <RootNamespace>Ab4d.SharpEngine.Samples.AvaloniaUI.CrossPlatform.Browser</RootNamespace>
+    <TargetFramework>net11.0-browser</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>enable</Nullable>
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+
+    <!-- The following emscripten flags are required for Ab4d.SharpEngine to use WebGL from the browser -->
+    <EmccFlags>-lGL -s FULL_ES3=1 -sMAX_WEBGL_VERSION=2</EmccFlags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--The following NativeFileReference is required for Ab4d.SharpEngine.Web to use WebGL from the browser -->
+    <NativeFileReference Include="Native/libEGL.c" ScanForPInvokes="true" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <StaticWebAssetFingerprintPattern Include="JS" Pattern="*.js" Expression="#[.{fingerprint}]!" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Browser" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Themes.Fluent2" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="$(AvaloniaVersion)"  />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Shared.Browser\AvaloniaUI.CrossPlatform.Shared.Browser.csproj" />
+  </ItemGroup>
+</Project>

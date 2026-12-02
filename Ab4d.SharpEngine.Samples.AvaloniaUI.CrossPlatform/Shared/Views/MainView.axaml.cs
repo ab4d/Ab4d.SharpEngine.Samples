@@ -1,44 +1,63 @@
 using System;
-using System.Diagnostics;
 using System.Numerics;
-using Ab4d.SharpEngine.AvaloniaUI;
 using Ab4d.SharpEngine.Cameras;
 using Ab4d.SharpEngine.Common;
 using Ab4d.SharpEngine.Materials;
 using Ab4d.SharpEngine.SceneNodes;
 using Ab4d.SharpEngine.Transformations;
-using Ab4d.SharpEngine.Utilities;
+#if BROWSER
+using Ab4d.SharpEngine.WebGL;
+#else
+using Ab4d.SharpEngine.AvaloniaUI;
+#endif
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Colors = Avalonia.Media.Colors;
 
 namespace Ab4d.SharpEngine.Samples.AvaloniaUI.CrossPlatform.Views
 {
     public partial class MainView : UserControl
     {
         private GroupNode? _groupNode;
-        
+
+#if !BROWSER
         private GesturesCameraController? _cameraController;
+#endif
+
+        private readonly SharpEngineSceneView MainSceneView;
 
         private TargetPositionCamera? _targetPositionCamera;
 
         private int _newObjectsCounter;
+        
+        private ModelNode? _lastHitModelNode;
 
+        private WireBoxNode? _selectedWireBoxNode;
+
+        
         public MainView()
         {
             // We need to call SetLicense in the entry assembly.
-            // Therefore, this call is moved to Android/MainActivity.cs, Desktop/Program.cs and iOS/Main.cs
+            // Therefore, this call is moved to Android/MainActivity.cs, Desktop/Program.cs, iOS/Main.cs and Browser/Program.cs
             //// Ab4d.SharpEngine Samples License can be used only for Ab4d.SharpEngine samples.
             //// To use Ab4d.SharpEngine in your project, get a license from ab4d.com/trial or ab4d.com/purchase 
             //Ab4d.SharpEngine.Licensing.SetLicense(licenseOwner: "AB4D",
             //                                      licenseType: "SamplesLicense",
             //                                      license: "5B53-8A17-DAEB-5B03-3B90-DD5B-958B-CA4D-0B88-CE79-FBB4-6002-D9C9-19C2-AFF8-1662-B2B2");
 
-
             InitializeComponent();
 
-            // In case when VulkanDevice cannot be created, show an error message
+            // The SharpEngineSceneView is created in code because the same file is used for the desktop and for the browser version
+            // (they use different SharpEngineSceneView classes that cannot be referenced from a shared xaml file).
+            // In the browser, the SharpEngineSceneView automatically loads sharp-engine.js, creates an OffscreenCanvas with the same size as the control,
+            // and shows the rendered scene by using a WriteableBitmap.
+            MainSceneView = new SharpEngineSceneView();
+            RootBorder.Child = MainSceneView;
+
+            // In case when GpuDevice cannot be created, show an error message
             // If this is not handled by the user, then SharpEngineSceneView will show its own error message
             MainSceneView.GpuDeviceCreationFailed += delegate (object sender, DeviceCreateFailedEventArgs args)
             {
@@ -49,12 +68,18 @@ namespace Ab4d.SharpEngine.Samples.AvaloniaUI.CrossPlatform.Views
             MainSceneView.GpuDeviceCreated += (sender, args) =>
             {
                 var sharpEngineVersion = MainSceneView.GetType().Assembly.GetName().Version ?? new Version(0, 0, 0);
+#if BROWSER
+                InfoText.Text = $"Using Ab4d.SharpEngine v{sharpEngineVersion.Major}.{sharpEngineVersion.Minor}.{sharpEngineVersion.Build}";
+#else
                 InfoText.Text = $"Using Ab4d.SharpEngine v{sharpEngineVersion.Major}.{sharpEngineVersion.Minor}.{sharpEngineVersion.Build} on {args.GpuDevice.GpuName} GPU";
+#endif
             };
 
             CreateTestScene();
             SetupMouseCameraController();
 
+            MainSceneView.PointerMoved += OnPointerMoved;
+            
             this.Unloaded += (sender, args) => MainSceneView.Dispose();
         }
 
@@ -72,13 +97,21 @@ namespace Ab4d.SharpEngine.Samples.AvaloniaUI.CrossPlatform.Views
 
             MainSceneView.SceneView.Camera = _targetPositionCamera;
 
-
+#if BROWSER
+            // In the browser the pointer events are forwarded by the SharpEngineSceneView to the PointerCameraController
+            MainSceneView.AddPointerCameraController(
+                rotateCameraConditions: PointerAndKeyboardConditions.LeftPointerButtonPressed,
+                moveCameraConditions: PointerAndKeyboardConditions.LeftPointerButtonPressed | PointerAndKeyboardConditions.ControlKey,
+                quickZoomConditions: PointerAndKeyboardConditions.LeftPointerButtonPressed | PointerAndKeyboardConditions.RightPointerButtonPressed, // quick zoom is disabled by default
+                zoomMode: CameraZoomMode.PointerPosition,
+                rotateAroundPointerPosition: true);
+#else
             // Create GesturesCameraController that is defined in Common folder.
             // It can also recognize pinch and scroll gestures.
             _cameraController = new GesturesCameraController(MainSceneView)
             {
                 RotateCameraConditions = PointerAndKeyboardConditions.LeftPointerButtonPressed,                                                          // this is already the default value but is still set up here for clarity
-                MoveCameraConditions   = PointerAndKeyboardConditions.Disabled,
+                MoveCameraConditions   = PointerAndKeyboardConditions.LeftPointerButtonPressed | PointerAndKeyboardConditions.ControlKey,
                 QuickZoomConditions    = PointerAndKeyboardConditions.LeftPointerButtonPressed | PointerAndKeyboardConditions.RightPointerButtonPressed, // quick zoom is disabled by default
                 
                 ZoomMode = CameraZoomMode.PointerPosition,
@@ -89,6 +122,7 @@ namespace Ab4d.SharpEngine.Samples.AvaloniaUI.CrossPlatform.Views
                 RotateCameraWithScrollGesture = true,   // When true, then dragging with one finger will rotate the camera (this is the default)
                 RotateWithPinchGesture        = false,  // When true, we can rotate the camera with two fingers (false by default)
             };
+#endif
         }
 
         private void CreateTestScene()
@@ -131,6 +165,49 @@ namespace Ab4d.SharpEngine.Samples.AvaloniaUI.CrossPlatform.Views
                 };
 
                 _groupNode.Add(sphereModel3D);
+            }
+        }
+        
+        private void OnPointerMoved(object? sender, PointerEventArgs e)
+        {
+            // Select hit object by rendering a WireBoxNode around it
+            var position = e.GetPosition(MainSceneView);
+            var rayHitTestResult = MainSceneView.SceneView.GetClosestHitObject((float)position.X, (float)position.Y);
+
+            if (rayHitTestResult != null && rayHitTestResult.HitSceneNode is ModelNode hitModelNode)
+            {
+                if (hitModelNode != _lastHitModelNode)
+                {
+                    _lastHitModelNode = hitModelNode;
+                    var boundingBox = hitModelNode.WorldBoundingBox;
+
+                    if (_selectedWireBoxNode == null)
+                    {
+                        _selectedWireBoxNode ??= new WireBoxNode("SelectionWireBox")
+                        {
+                            PositionType = PositionTypes.Center,
+                            LineThickness = 2,
+                            LineColor = Ab4d.SharpEngine.Common.Colors.Red,
+                            DepthBias = 0.001f
+                        };
+                        
+                        MainSceneView.Scene.RootNode.Add(_selectedWireBoxNode);
+                    }
+                    else
+                    {
+                        _selectedWireBoxNode.Visibility = SceneNodeVisibility.Visible;
+                    }
+                    
+                    _selectedWireBoxNode.Position = boundingBox.GetCenterPosition();
+                    _selectedWireBoxNode.Size = boundingBox.GetSize();
+                }
+            }
+            else
+            {
+                if (_selectedWireBoxNode != null)
+                    _selectedWireBoxNode.Visibility = SceneNodeVisibility.Hidden;
+
+                _lastHitModelNode = null;
             }
         }
 
