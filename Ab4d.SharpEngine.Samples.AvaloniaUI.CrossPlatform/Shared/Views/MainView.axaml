@@ -23,8 +23,6 @@
             </Border.Background>
         </Border>
 
-      <!--<avaloniaUi:SharpEngineSceneView x:Name="MainSceneView" PresentationType="SharedTexture" />-->
-
       <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" BorderBrush="Black" BorderThickness="2" Background="#AAFFFFFF" Margin="5">
           <StackPanel Orientation="Vertical" Margin="10 5 10 8">
               <TextBlock Text="Actions:" FontWeight="Bold" Margin="0 5 0 2" />

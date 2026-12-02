@@ -2,7 +2,7 @@
 // It initializes the WebGL context for the canvas and is used to report when the size of the canvas is changed,
 // and to subscribe to mouse and touch events on the canvas.
 
-let isLogging = true; // Set this to true to write log messages from javascript to console. This can be also set from CanvasInterop by setting IsLoggingJavaScript to true.
+let isLogging = false; // Set this to true to write log messages from javascript to console. This can be also set from CanvasInterop by setting IsLoggingJavaScript to true.
 
 let initialCanvas;
 let interop;
@@ -10,6 +10,8 @@ let spector;
 let resizeObserver;
 let canvasToDisplaySizeMap;
 let offscreenCanvases = new Map(); // OffscreenCanvas is not in the DOM, so we need to store it by canvasId (this is used for example when Avalonia shows the rendered image by itself)
+let overlayCanvases = new Map(); // Canvas elements that are created and positioned on top of another canvas (for example on top of Avalonia's canvas) - the value is an object with canvas and its last bounds
+let isOverlayWindowEventsSubscribed = false;
 let isUpdating = false;
 let isPinchZooming = false;
 
@@ -455,6 +457,154 @@ export function resizeOffscreenCanvas(canvasId, width, height) {
     return true;
 }
 
+// Creates a canvas element that is shown on top of the Avalonia's canvas (and all other Avalonia content) and sets its id to canvasId.
+// The left, top, width and height are in css pixels (device independent pixels in Avalonia) and are relative to the top-left corner of the Avalonia's canvas.
+// After this call the canvas can be used as any other canvas from the DOM (call initWebGLCanvas to initialize the WebGL).
+// The position and size of the canvas can be then updated by calling setOverlayCanvasBounds.
+// Returns true when the canvas was created.
+export function createOverlayCanvas(canvasId, left, top, width, height) {
+    log("createOverlayCanvas canvasId:" + canvasId);
+
+    if (overlayCanvases.has(canvasId) || globalThis.document.getElementById(canvasId)) {
+        logError("Cannot create overlay canvas because an element with the same id already exists: " + canvasId);
+        return false;
+    }
+
+    const canvas = globalThis.document.createElement("canvas");
+    canvas.id = canvasId;
+
+    // position: fixed is used so the position does not depend on the layout of the parent elements (the left and top are then calculated from the position of the Avalonia's canvas).
+    // pointer-events: none disables hit-testing on the canvas, so all pointer events (mouse, touch, pen and wheel) go through the canvas to the Avalonia's canvas
+    // and from there to the Avalonia's controls (for example to the control that is shown under the overlay canvas).
+    const style = canvas.style;
+    style.position = "fixed";
+    style.pointerEvents = "none";
+    style.margin = "0";
+    style.padding = "0";
+    style.border = "0";
+    style.outline = "none";
+    style.touchAction = "none";
+    style.zIndex = "1";
+
+    // The element is added directly to the body and not to the Avalonia's container. This is required because Avalonia subscribes the pointer events on its container
+    // and when the pointer events of the overlay canvas would bubble to that container, then Avalonia would also process them (for example it would capture the pointer).
+    // With z-index the canvas is above any Avalonia's content.
+    globalThis.document.body.appendChild(canvas);
+
+    const info = { canvas: canvas, left: left, top: top, width: Math.max(1, width), height: Math.max(1, height), isVisible: true, opacity: 1, clipLeft: 0, clipTop: 0, clipRight: width, clipBottom: height };
+    overlayCanvases.set(canvasId, info);
+
+    applyOverlayCanvasBounds(info);
+
+    if (!isOverlayWindowEventsSubscribed) {
+        // The position of the Avalonia's canvas can change when the browser window is resized or scrolled
+        window.addEventListener("resize", updateAllOverlayCanvases);
+        window.addEventListener("scroll", updateAllOverlayCanvases, true);
+        isOverlayWindowEventsSubscribed = true;
+    }
+
+    return true;
+}
+
+// Updates the position, size, visibility and opacity of the overlay canvas that was created by createOverlayCanvas.
+// The bounds are in css pixels and are relative to the top-left corner of the Avalonia's canvas.
+// The clip values define the visible rectangle inside the canvas (relative to the top-left corner of the overlay canvas) - this is used to clip the canvas by the parent controls.
+// The size of the canvas back buffer is automatically updated by the resize observer (see onResize).
+export function setOverlayCanvasBounds(canvasId, left, top, width, height, isVisible, opacity, clipLeft, clipTop, clipRight, clipBottom) {
+    const info = overlayCanvases.get(canvasId);
+
+    if (!info)
+        return false;
+
+    info.left = left;
+    info.top = top;
+    info.width = width;
+    info.height = height;
+    info.isVisible = isVisible;
+    info.opacity = opacity;
+    info.clipLeft = clipLeft;
+    info.clipTop = clipTop;
+    info.clipRight = clipRight;
+    info.clipBottom = clipBottom;
+
+    applyOverlayCanvasBounds(info);
+    return true;
+}
+
+// Removes the overlay canvas from the DOM
+export function removeOverlayCanvas(canvasId) {
+    log("removeOverlayCanvas canvasId:" + canvasId);
+
+    const info = overlayCanvases.get(canvasId);
+
+    if (!info)
+        return;
+
+    overlayCanvases.delete(canvasId);
+
+    if (initialCanvas === info.canvas)
+        initialCanvas = null;
+
+    if (resizeObserver)
+        resizeObserver.unobserve(info.canvas);
+
+    if (canvasToDisplaySizeMap)
+        canvasToDisplaySizeMap.delete(info.canvas);
+
+    info.canvas.remove();
+
+    if (overlayCanvases.size === 0 && isOverlayWindowEventsSubscribed) {
+        window.removeEventListener("resize", updateAllOverlayCanvases);
+        window.removeEventListener("scroll", updateAllOverlayCanvases, true);
+        isOverlayWindowEventsSubscribed = false;
+    }
+}
+
+function getAvaloniaCanvas() {
+    return globalThis.document.querySelector("canvas.avalonia-canvas");
+}
+
+function updateAllOverlayCanvases() {
+    overlayCanvases.forEach(info => applyOverlayCanvasBounds(info));
+}
+
+function applyOverlayCanvasBounds(info) {
+    const avaloniaCanvas = getAvaloniaCanvas();
+    const origin = avaloniaCanvas ? avaloniaCanvas.getBoundingClientRect() : { left: 0, top: 0 };
+
+    const style = info.canvas.style;
+
+    const isVisible = info.isVisible && info.width > 0 && info.height > 0 && info.clipRight > info.clipLeft && info.clipBottom > info.clipTop;
+
+    if (!isVisible) {
+        // visibility: hidden is used instead of display: none because with display: none the size of the canvas would become 0.
+        // This would reallocate the WebGL back buffers (clearing the rendered image) and when the canvas is shown again
+        // the SceneView would not render a new frame (it does not know that the content was cleared because the final size is the same).
+        // With visibility: hidden the canvas keeps its size and content.
+        style.visibility = "hidden";
+        return;
+    }
+
+    style.left = (origin.left + info.left) + "px";
+    style.top = (origin.top + info.top) + "px";
+    style.width = info.width + "px";
+    style.height = info.height + "px";
+    style.opacity = info.opacity < 1 ? String(info.opacity) : "";
+
+    // clip-path: inset(top right bottom left) - the values are distances from the edges of the canvas
+    const insetTop = Math.max(0, info.clipTop);
+    const insetLeft = Math.max(0, info.clipLeft);
+    const insetRight = Math.max(0, info.width - info.clipRight);
+    const insetBottom = Math.max(0, info.height - info.clipBottom);
+
+    style.clipPath = (insetTop > 0 || insetLeft > 0 || insetRight > 0 || insetBottom > 0)
+        ? `inset(${insetTop}px ${insetRight}px ${insetBottom}px ${insetLeft}px)`
+        : "";
+
+    style.display = "block";
+    style.visibility = "visible";
+}
+
 export function setPointerCapture(canvasId, pointerId) {
     log("setPointerCapture canvasId:" + canvasId);
 
@@ -743,7 +893,7 @@ const pointerEnter = (e) => {
     if (isPinchZooming)
         return;
 
-    interop.OnPointerUpJsCallback(e.currentTarget.id, e.offsetX, e.offsetY, e.buttons, getKeyboardModifiers(e));
+    interop.OnPointerEnterJsCallback(e.currentTarget.id, e.offsetX, e.offsetY, e.buttons, getKeyboardModifiers(e));
 }
 
 const pointerLeave = (e) => {
@@ -755,7 +905,7 @@ const pointerLeave = (e) => {
     if (isPinchZooming)
         return;
 
-    interop.OnPointerUpJsCallback(e.currentTarget.id, e.offsetX, e.offsetY, e.buttons, getKeyboardModifiers(e));
+    interop.OnPointerLeaveJsCallback(e.currentTarget.id, e.offsetX, e.offsetY, e.buttons, getKeyboardModifiers(e));
 }
 
 const mouseWheel = (e) => {
