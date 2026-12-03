@@ -6,27 +6,24 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Nullable>enable</Nullable>
     <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
-
-    <!-- The following emscripten flags are required for Ab4d.SharpEngine to use WebGL from the browser -->
-    <EmccFlags>-lGL -s FULL_ES3=1 -sMAX_WEBGL_VERSION=2</EmccFlags>
   </PropertyGroup>
-
-  <ItemGroup>
-    <!--The following NativeFileReference is required for Ab4d.SharpEngine.Web to use WebGL from the browser -->
-    <NativeFileReference Include="Native/libEGL.c" ScanForPInvokes="true" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <StaticWebAssetFingerprintPattern Include="JS" Pattern="*.js" Expression="#[.{fingerprint}]!" />
-  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Avalonia.Browser" Version="$(AvaloniaVersion)" />
     <PackageReference Include="Avalonia.Themes.Fluent2" Version="$(AvaloniaVersion)" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="$(AvaloniaVersion)"  />
   </ItemGroup>
-
+ 
   <ItemGroup>
     <ProjectReference Include="..\Shared.Browser\AvaloniaUI.CrossPlatform.Shared.Browser.csproj" />
   </ItemGroup>
+
+  <ItemGroup Condition="$(SHARPENGINE_PRIVATE_DIR)!=''">
+    <!-- When using the Ab4d.SharpEngine.AvaloniaUI.Browser NuGet package, then there is no need for any special setup of this project.
+         But when the Ab4d.SharpEngine.AvaloniaUI.Browser project is referenced by a ProjectReference (SHARPENGINE_PRIVATE_DIR is set - see Shared.Browser csproj),
+         then the build targets from the package are not automatically imported, so we need to import them manually.
+         It is safe to import the targets when the NuGet package is also used - the settings are applied only once. -->
+    <Import Project="$(SHARPENGINE_PRIVATE_DIR)\Ab4d.SharpEngine.AvaloniaUI.Browser\build\Ab4d.SharpEngine.AvaloniaUI.Browser.targets" />
+  </ItemGroup>
+
 </Project>
