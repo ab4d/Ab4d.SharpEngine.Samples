@@ -174,7 +174,14 @@ public partial class CanvasInterop : ICanvasInterop
 
         try
         {
-            sharpEngineJsFileUrl ??= "../sharp-engine.js"; // by default the sharp-engine.js is in the wwwroot folder
+            if (sharpEngineJsFileUrl == null)
+            {
+                // by default the sharp-engine.js is in the wwwroot folder
+                // The version of the assembly is added to the url as a query string, so the browser does not use an old cached version of the file after the package is updated
+                // (the file is not fingerprinted, so it always has the same name).
+                sharpEngineJsFileUrl = "../sharp-engine.js?v=" + typeof(CanvasInterop).Assembly.GetName().Version;
+            }
+
             await JSHost.ImportAsync(moduleName: "sharp-engine.js", moduleUrl: sharpEngineJsFileUrl);
         }
         catch (Exception ex)
