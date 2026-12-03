@@ -96,6 +96,8 @@ To show the 3D scene in the browser, you can use any web server. The samples for
   - ASP.NET Core
   - Node.js with Express
   - Python SocketServer
+ 
+- **Avalonia** for the Browser can use [Ab4d.SharpEngine.WebGL](https://www.nuget.org/packages/Ab4d.SharpEngine.WebGL) with [Ab4d.SharpEngine.AvaloniaUI.Browser](https://www.nuget.org/packages/Ab4d.SharpEngine.AvaloniaUI.Browser) to show 3D graphics with Avalonia UI in the browser.
 
 - **Electron** app can use the same wasm build as the browser.
 
@@ -106,7 +108,7 @@ To show the 3D scene in the browser, you can use any web server. The samples for
 - The Ab4d.SharpEngine.Wpf has NO EXTERNAL dependencies.
 - The Ab4d.SharpEngine.WinUI has NO EXTERNAL dependencies.
 - The Ab4d.SharpEngine.WinForms has NO EXTERNAL dependencies.
-- The Ab4d.SharpEngine.AvaloniaUI library requires Avalonia library.
+- The Ab4d.SharpEngine.AvaloniaUI and Ab4d.SharpEngine.AvaloniaUI.Browser libraries require Avalonia library.
 - The Ab4d.SharpEngine.glTF has NO EXTERNAL dependencies. But to load draco compressed meshes, the draco library is required (for example, Openize.Drako).
 - The Ab4d.SharpEngine.Assimp requires a third-party native [Assimp library](https://github.com/assimp/assimp).
 - The Ab4d.SharpEngine.IfcLite requires a third-party native [IfcLite library](https://github.com/ab4d/ifc-lite).
@@ -152,10 +154,11 @@ The following .Net solutions (.sln files) are available for desktop and mobile p
   This sample can run only on Windows.
 
 - **Ab4d.SharpEngine.Samples.AvaloniaUI.CrossPlatform**\
-  This sample shows how to create an Avalonia app that can run on Windows, Linux, macOS, Android and iOS.
-  This sample uses Ab4d.SharpEngine.AvaloniaUI library that provides SharpEngineSceneView control.
+  This sample shows how to create an Avalonia app that can run on Windows, Linux, macOS, Android, iOS and in the browser.
+  This sample uses [Ab4d.SharpEngine.AvaloniaUI](https://www.nuget.org/packages/Ab4d.SharpEngine.AvaloniaUI) library that provides SharpEngineSceneView control.
   Because Vulkan is not natively supported on macOS and iOS, the MoltenVK library is required to translate the Vulkan calls to Molten API calls.
   See also "Building for macOS and iOS" section for more information on how to compile for iOS.
+  When running in the browser, then [Ab4d.SharpEngine.WebGL](https://www.nuget.org/packages/Ab4d.SharpEngine.WebGL) with [Ab4d.SharpEngine.AvaloniaUI.Browser](https://www.nuget.org/packages/Ab4d.SharpEngine.AvaloniaUI.Browser) are used.
   Note that folder and file names in this solution have been shortened to prevent problems with max path size on Windows (260 chars).
 
 - **Ab4d.SharpEngine.Samples.Wpf**\
