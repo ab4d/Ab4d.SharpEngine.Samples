@@ -115,7 +115,7 @@ namespace Ab4d.SharpEngine.Samples.AvaloniaUI.CrossPlatform.Views
 
             MainSceneView.GpuDeviceCreated += (sender, args) =>
             {
-                var sharpEngineVersion = MainSceneView.GetType().Assembly.GetName().Version ?? new Version(0, 0, 0);
+                var sharpEngineVersion = typeof(SceneView).Assembly.GetName().Version ?? new Version(0, 0, 0);
                 InfoText.Text = $"Using Ab4d.SharpEngine v{sharpEngineVersion.Major}.{sharpEngineVersion.Minor}.{sharpEngineVersion.Build}";
             };
 
@@ -215,12 +215,13 @@ namespace Ab4d.SharpEngine.Samples.AvaloniaUI.CrossPlatform.Views
         
         private void OnPointerMoved(object? sender, PointerEventArgs e)
         {
+            if (!(HitTestingCheckBox.IsChecked ?? false))
+                return;
+            
             // Select hit object by rendering a WireBoxNode around it
             var position = e.GetPosition(MainSceneView);
             var rayHitTestResult = MainSceneView.SceneView.GetClosestHitObject((float)position.X, (float)position.Y);
 
-            Console.WriteLine($"OnPointerMoved: {position} => rayHitTestResult = {rayHitTestResult}");
-            
             if (rayHitTestResult != null && rayHitTestResult.HitSceneNode is ModelNode hitModelNode)
             {
                 if (hitModelNode != _lastHitModelNode)

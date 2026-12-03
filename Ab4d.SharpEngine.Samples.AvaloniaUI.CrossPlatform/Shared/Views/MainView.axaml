@@ -27,6 +27,7 @@
           <StackPanel Orientation="Vertical" Margin="10 5 10 8">
               <TextBlock Text="Actions:" FontWeight="Bold" Margin="0 5 0 2" />
 
+              <CheckBox Name="HitTestingCheckBox" Content="Hit-testing" IsChecked="False" />
               <Button Name="AddNewButton" Content="Add new" Margin="0 2 0 2" Click="AddNewButton_OnClick" />
               <Button Name="RemoveButton" Content="Remove" Margin="0 2 0 2" Click="RemoveButton_OnClick" />
               <Button Name="ChangeMaterial1Button" Content="Change material 1" Margin="0 2 0 2" Click="ChangeMaterial1Button_OnClick" />
