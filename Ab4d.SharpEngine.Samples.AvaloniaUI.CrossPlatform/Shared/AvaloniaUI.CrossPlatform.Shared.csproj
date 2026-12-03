@@ -1,31 +1,45 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <AssemblyName>Ab4d.SharpEngine.Samples.AvaloniaUI.CrossPlatform.Shared</AssemblyName>
-    <RootNamespace>Ab4d.SharpEngine.Samples.AvaloniaUI.CrossPlatform.Shared</RootNamespace>
-    <TargetFramework>net11.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <LangVersion>latest</LangVersion>
-    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-    <DefineConstants>$(DefineConstants);AVALONIA_12</DefineConstants>
-  </PropertyGroup>
-  
-  <ItemGroup>
-    <AvaloniaResource Include="Assets\**" />
-  </ItemGroup>
+<PropertyGroup>
+  <AssemblyName>Ab4d.SharpEngine.Samples.AvaloniaUI.CrossPlatform.Shared</AssemblyName>
+  <RootNamespace>Ab4d.SharpEngine.Samples.AvaloniaUI.CrossPlatform.Shared</RootNamespace>
+  <TargetFrameworks>net11.0;net11.0-browser</TargetFrameworks>
+  <Nullable>enable</Nullable>
+  <LangVersion>latest</LangVersion>
+  <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  <DefineConstants>$(DefineConstants);AVALONIA_12</DefineConstants>
+</PropertyGroup>
 
-  <ItemGroup>
-    <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" />
-    <PackageReference Include="Avalonia.Themes.Fluent2" Version="$(AvaloniaVersion)" />
-    <PackageReference Include="Avalonia.Fonts.Inter" Version="$(AvaloniaVersion)" />
-    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-  </ItemGroup>
-  
-  <ItemGroup>
-    <PackageReference Include="Ab4d.SharpEngine" Version="5.0.1075" />
-    <PackageReference Include="Ab4d.SharpEngine.AvaloniaUI" Version="5.0.1075" />
-  </ItemGroup>
-  <!--<ItemGroup Condition="$(SHARPENGINE_PRIVATE_DIR)!=''">
-    <ProjectReference Include="$(SHARPENGINE_PRIVATE_DIR)\Ab4d.SharpEngine\Ab4d.SharpEngine.csproj" />
-    <ProjectReference Include="$(SHARPENGINE_PRIVATE_DIR)\Ab4d.SharpEngine.AvaloniaUI\Ab4d.SharpEngine.AvaloniaUI.csproj" />
-  </ItemGroup>-->    
+<PropertyGroup Condition="'$(TargetFramework)' == 'net11.0-browser'">
+  <DefineConstants>$(DefineConstants);BROWSER</DefineConstants>
+</PropertyGroup>
+
+<ItemGroup>
+  <AvaloniaResource Include="Assets\**" />
+</ItemGroup>
+
+<ItemGroup>
+  <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" />
+  <PackageReference Include="Avalonia.Themes.Fluent2" Version="$(AvaloniaVersion)" />
+  <PackageReference Include="Avalonia.Fonts.Inter" Version="$(AvaloniaVersion)" />
+  <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+</ItemGroup>
+
+<!-- Desktop, Android, iOS -->
+<ItemGroup Condition="'$(TargetFramework)' != 'net11.0-browser'">
+  <PackageReference Include="Ab4d.SharpEngine" Version="5.0.1075" />
+  <PackageReference Include="Ab4d.SharpEngine.AvaloniaUI" Version="5.0.1075" />
+<!--  <ProjectReference Include="$(SHARPENGINE_PRIVATE_DIR)\Ab4d.SharpEngine\Ab4d.SharpEngine.csproj" />-->
+<!--  <ProjectReference Include="$(SHARPENGINE_PRIVATE_DIR)\Ab4d.SharpEngine.AvaloniaUI\Ab4d.SharpEngine.AvaloniaUI.csproj" />-->
+  <Compile Remove="Browser\**" />
+</ItemGroup>
+
+<!-- Browser -->
+<ItemGroup Condition="'$(TargetFramework)' == 'net11.0-browser'">
+  <PackageReference Include="Ab4d.SharpEngine.WebGL" Version="5.0.1075" />
+  <PackageReference Include="Ab4d.SharpEngine.AvaloniaUI.Browser" Version="5.0.1075" />
+<!--  <ProjectReference Include="$(SHARPENGINE_PRIVATE_DIR)\Ab4d.SharpEngine.WebGL\Ab4d.SharpEngine.WebGL.csproj" />-->
+<!--  <ProjectReference Include="$(SHARPENGINE_PRIVATE_DIR)\Ab4d.SharpEngine.AvaloniaUI.Browser\Ab4d.SharpEngine.AvaloniaUI.Browser.csproj" />-->
+  <Compile Remove="GesturesCameraController.cs" />
+</ItemGroup>
 </Project>
