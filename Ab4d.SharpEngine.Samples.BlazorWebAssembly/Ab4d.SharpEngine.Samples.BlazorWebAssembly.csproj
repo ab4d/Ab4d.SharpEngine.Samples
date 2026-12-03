@@ -10,7 +10,7 @@
     <ServiceWorkerAssetsManifest>service-worker-assets.js</ServiceWorkerAssetsManifest>
 
     <!-- The following emscripten flags are required for Ab4d.SharpEngine to use WebGL from the browser -->
-    <EmccFlags>-lGL -s FULL_ES3=1 -sMAX_WEBGL_VERSION=2</EmccFlags>
+    <EmccFlags>-lGL -s -sMAX_WEBGL_VERSION=2</EmccFlags>
 
     <!-- unsafe code is required to use JSExport in CanvasInterop -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>

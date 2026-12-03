@@ -36,7 +36,7 @@ To use the Ab4d.SharpEngine.WebGL library in your own project Blazor WebAssembly
       <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
      
       <!-- The following emscripten flags are required for Ab4d.SharpEngine to use WebGL from the browser -->
-      <EmccFlags>-lGL -s FULL_ES3=1 -sMAX_WEBGL_VERSION=2</EmccFlags>
+      <EmccFlags>-lGL -s -sMAX_WEBGL_VERSION=2</EmccFlags>
 
       <!-- Blazor WebAssembly supports SIMD instructions (when supported by the browser), so it is recommended to enable that -->
       <WasmEnableSIMD>true</WasmEnableSIMD>
