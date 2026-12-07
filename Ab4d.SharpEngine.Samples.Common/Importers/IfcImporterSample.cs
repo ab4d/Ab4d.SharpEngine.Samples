@@ -57,6 +57,8 @@ public class IfcImporterSample : CommonSample
     private int _ifcMeshesCount;
     private string _ifcSpaces = "";
 
+    private string[] _hiddenIfcTypes = new string[] { "IfcSpace", "IfcSpatialZone", "IfcVirtualElement", "IfcOpeningElement", "IfcOpeningStandardCase" }; 
+
     private EdgeLinesFactory? _edgeLinesFactory;
 
     private Dictionary<SceneNode, IfcMesh> _ifcMeshesDictionary = new ();
@@ -384,9 +386,6 @@ public class IfcImporterSample : CommonSample
     {
         Interlocked.Increment(ref _ifcMeshesCount);
         
-        if (ifcMesh.IfcType == "IfcBuildingElementProxy")  // Skip showing IfcBuildingElementProxy model as it represents a generic building element that is not defined by other IFC types.
-            return null;
-        
         // Skip showing IfcSpace model as it represents a bounded area or volume—such as a room, corridor, or functional zone—within a building or site structure.
         // But save the names of all IfcSpaces.
         // NOTE that ifcMesh with IfcSpace type usually defines many additional properties in the ifcMesh.PropertiesJson
@@ -396,16 +395,12 @@ public class IfcImporterSample : CommonSample
             return null;
         }
 
+        if (_hiddenIfcTypes.Contains(ifcMesh.IfcType)) // Skip showing ifc types that do not represent physical objects (e.g. IfcSpace, IfcOpeningElement, IfcVirtualElement, ...)
+            return null;
 
-        // Temporary workaround:
-        // Currently IFClite for all semi-transparent colors set the red color channel to 1 so all windows look red.
-        // To solve that, the following code adjusts the red color to the average of green + blue.
-        var color = ifcMesh.Color;
-        if (color.Alpha < 1 && MathUtils.IsOne(color.Red))
-            color = new Color4((color.Green + color.Blue) * 0.5f, color.Green, color.Blue, color.Alpha);
 
         var mesh = new StandardMesh(ifcMesh.Vertices, ifcMesh.TriangleIndices, ifcMesh.Name);
-        var material = new StandardMaterial(color, name: ifcMesh.MaterialName) { IsTwoSided = _isTwoSidedMaterial };
+        var material = new StandardMaterial(ifcMesh.Color, name: ifcMesh.MaterialName) { IsTwoSided = _isTwoSidedMaterial };
 
         var meshModelNode = new MeshModelNode(mesh, material, ifcMesh.Name);
 
