@@ -7,7 +7,6 @@
   <LangVersion>latest</LangVersion>
   <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-  <DefineConstants>$(DefineConstants);AVALONIA_12</DefineConstants>
 </PropertyGroup>
 
 <PropertyGroup Condition="'$(TargetFramework)' == 'net11.0-browser'">

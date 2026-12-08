@@ -1,10 +1,9 @@
+using Foundation;
+using UIKit;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.iOS;
 using Avalonia.Media;
-using ReactiveUI.Avalonia;
-using Foundation;
-using UIKit;
 
 namespace Ab4d.SharpEngine.Samples.AvaloniaUI.CrossPlatform.iOS
 {
@@ -19,8 +18,7 @@ namespace Ab4d.SharpEngine.Samples.AvaloniaUI.CrossPlatform.iOS
         protected override AppBuilder CustomizeAppBuilder(AppBuilder builder)
         {
             return base.CustomizeAppBuilder(builder)
-                .WithInterFont()
-                .UseReactiveUI(uiBuilder => {});
+                .WithInterFont();
         }
     }
 }
