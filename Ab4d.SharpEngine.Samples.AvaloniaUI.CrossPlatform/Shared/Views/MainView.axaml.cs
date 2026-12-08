@@ -124,7 +124,10 @@ namespace Ab4d.SharpEngine.Samples.AvaloniaUI.CrossPlatform.Views
 
             MainSceneView.PointerMoved += OnPointerMoved;
             MainSceneView.PointerExited += OnPointerExited;
-            
+
+            if (OperatingSystem.IsAndroid())
+                this.Loaded += (sender, args) => MainSceneView.RenderScene(); // Temp workaround for Android: render the scene after the control is loaded (otherwise the first frame is not rendered).
+
             this.Unloaded += (sender, args) => MainSceneView.Dispose();
         }
 
