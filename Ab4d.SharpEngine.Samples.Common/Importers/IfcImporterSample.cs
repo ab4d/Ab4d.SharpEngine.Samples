@@ -52,7 +52,7 @@ public class IfcImporterSample : CommonSample
     private MultiLineNode? _objectLinesNode;
 
     private GroupNode _importedGroupNode;
-    private RayHitTestResult? _lastHitObject;
+    private SceneNode? _lastHitObject;
     private BoundingBox _importedObjectBoundingBox;
     private int _ifcMeshesCount;
     private string _ifcSpaces = "";
@@ -529,26 +529,30 @@ public class IfcImporterSample : CommonSample
 
         var hitResult = SceneView.GetClosestHitObject(pointerPosition.X, pointerPosition.Y);
 
-        if (hitResult != _lastHitObject)
-        {
-            string hitInfoText;
-            
-            if (hitResult != null && hitResult.HitSceneNode != null)
-            {
-                hitInfoText = "Hit object:\n" + hitResult.HitSceneNode.Name;
-                
-                if (_ifcMeshesDictionary.TryGetValue(hitResult.HitSceneNode, out var ifcMesh))
-                    hitInfoText += $"\n\nIFC properties:\nId: {ifcMesh.Id}\nGlobalId: {ifcMesh.GlobalId}\nType: {ifcMesh.IfcType}\nPresentationLayer: {ifcMesh.PresentationLayerName}\nMaterialName: {ifcMesh.MaterialName}\nPropertiesJson: {(ifcMesh.PropertiesJson ?? "")}";
-            }
-            else
-            {
-                hitInfoText = "No object hit";
-            }
+        var hitObject = hitResult?.HitSceneNode;
 
-            _infoTextBox.SetText(hitInfoText);
+        if (hitObject == _lastHitObject)
+            return;
+
             
-            _lastHitObject = hitResult;
+        string hitInfoText;
+            
+        if (hitObject != null)
+        {
+            hitInfoText = "Hit object:\n" + hitObject.Name;
+            
+            if (_ifcMeshesDictionary.TryGetValue(hitObject, out var ifcMesh))
+                hitInfoText += $"\n\nIFC properties:\nId: {ifcMesh.Id}\nGlobalId: {ifcMesh.GlobalId}\nType: {ifcMesh.IfcType}\nPresentationLayer: {ifcMesh.PresentationLayerName}\nMaterialName: {ifcMesh.MaterialName}\nPropertiesJson: {(ifcMesh.PropertiesJson ?? "")}";
+
+            _lastHitObject = hitObject;
         }
+        else
+        {
+            hitInfoText = "No object hit";
+            _lastHitObject = null;
+        }
+
+        _infoTextBox.SetText(hitInfoText);
     }
 
     private void ReloadLastFile()
