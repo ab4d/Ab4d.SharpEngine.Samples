@@ -212,6 +212,8 @@ public class InstancedMeshNodeSample : CommonSample
         _instancesData = CreateInstancesData(new Vector3(0, 0, 0), new Vector3(400, 400, 400), (float)1, 20, yInstancesCount, 20, useTransparency: _useTransparency);
         //var instancesData = CreateSimpleInstancedData();
 
+        _originalColors = _instancesData.Select(d => d.DiffuseColor).ToArray();
+
         _instancedMeshNode.SetInstancesData(_instancesData);
         UpdateStatistics();
     }
