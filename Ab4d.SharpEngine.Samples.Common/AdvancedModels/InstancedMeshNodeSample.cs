@@ -12,6 +12,7 @@ public class InstancedMeshNodeSample : CommonSample
     public override string Subtitle => "Very efficient rendering of the same mesh where each mesh instance can have its own offset, scale and rotation (WorldMatrix) and its own color.";
 
     private InstancedMeshNode? _instancedMeshNode;
+    private Color4[]? _originalColors;
     private WorldColorInstanceData[]? _instancesData;
     private StandardMesh? _sphereMesh;
     private StandardMesh? _pyramidMesh;
@@ -42,6 +43,8 @@ public class InstancedMeshNodeSample : CommonSample
                                              modelScaleFactor: (float)1, 
                                              xCount: 20, yCount: 20, zCount: 20, 
                                              useTransparency: _useTransparency);
+
+        _originalColors = _instancesData.Select(d => d.DiffuseColor).ToArray();
 
         _instancedMeshNode.SetInstancesData(_instancesData);
 
@@ -335,8 +338,6 @@ public class InstancedMeshNodeSample : CommonSample
         {
             Color4 baseColor = _isUsingTexture ? Colors.White : Colors.Orange;
 
-
-
             if (_instancedMeshNode.UseAlphaBlend)
             {
                 baseColor = baseColor.SetAlpha(0.5f);
@@ -356,7 +357,7 @@ public class InstancedMeshNodeSample : CommonSample
     {
         _useTransparency = useTransparency;
 
-        if (_instancedMeshNode == null || _instancesData == null)
+        if (_instancedMeshNode == null || _instancesData == null || _originalColors == null)
             return;
 
         // When using transparent colors (Alpha < 1), we need to enable alpha-blending
@@ -375,6 +376,16 @@ public class InstancedMeshNodeSample : CommonSample
                 _instancedMeshNode.UseSingleObjectColor(baseColor.SetAlpha(0.5f));
             else
                 _instancedMeshNode.UseSingleObjectColor(baseColor);
+
+            // When no transparency is used then restore original colors event if IsUsingSingleObjectColor is true.
+            // This way the colors are correct if used set IsUsingSingleObjectColor back to false.
+            if (!useTransparency)
+            {
+                for (int i = 0; i < _instancesData.Length; i++)
+                    _instancesData[i].DiffuseColor = _originalColors[i];
+
+                _instancedMeshNode.UpdateInstancesData(updateBoundingBox: false);
+            }
         }
         else
         {
@@ -409,26 +420,18 @@ public class InstancedMeshNodeSample : CommonSample
                         //                                            alpha: alpha);
                         
                         // alpha premultiplied:
-                        _instancesData[i].DiffuseColor = new Color4(alpha * _instancesData[i].DiffuseColor.Red,
-                                                                    alpha * _instancesData[i].DiffuseColor.Green,
-                                                                    alpha * _instancesData[i].DiffuseColor.Blue,
+                        _instancesData[i].DiffuseColor = new Color4(alpha * _originalColors[i].Red,
+                                                                    alpha * _originalColors[i].Green,
+                                                                    alpha * _originalColors[i].Blue,
                                                                     alpha: alpha);
                     }
                 }
             }
             else
             {
-                // Alpha color is always 1 (no transparency)
-                // When changing to transparent colors we multiplied each color by alpha value (alpha-premultipled).
-                // Now we need to reverse that to get the original colors so we need to divide by alpha.
+                // No transparency - restore original colors
                 for (int i = 0; i < _instancesData.Length; i++)
-                {
-                    var alpha = _instancesData[i].DiffuseColor.Alpha;
-                    _instancesData[i].DiffuseColor = new Color4(_instancesData[i].DiffuseColor.Red / alpha,
-                                                                _instancesData[i].DiffuseColor.Green / alpha,
-                                                                _instancesData[i].DiffuseColor.Blue / alpha,
-                                                                alpha: 1);
-                }
+                    _instancesData[i].DiffuseColor = _originalColors[i];
             }
 
             _instancedMeshNode.UpdateInstancesData(updateBoundingBox: false);
