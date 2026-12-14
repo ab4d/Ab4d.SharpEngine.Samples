@@ -57,7 +57,7 @@ public class IfcImporterSample : CommonSample
     private int _ifcMeshesCount;
     private string _ifcSpaces = "";
 
-    private string[] _hiddenIfcTypes = new string[] { "IfcSpace", "IfcSpatialZone", "IfcVirtualElement", "IfcOpeningElement", "IfcOpeningStandardCase" }; 
+    private string[] _hiddenIfcTypes = new string[] { "IfcSpace", "IfcSpatialZone", "IfcVirtualElement", "IfcOpeningElement", "IfcOpeningStandardCase", "IfcBuildingElementProxy" }; 
 
     private EdgeLinesFactory? _edgeLinesFactory;
 
@@ -252,6 +252,7 @@ public class IfcImporterSample : CommonSample
                     ifcImporter.IfcMeshBatchReceived = OnIfcMeshBatchReceived;
                     ifcImporter.IfcModelMetadataReceived = OnIfcModelMetadataReceived;
 
+                    // Call ifcImporter.LoadIfcGeometry in the background thread
                     Task.Run(() =>
                     {
                         try
@@ -267,8 +268,26 @@ public class IfcImporterSample : CommonSample
                 }
                 else
                 {
-                    ifcImporter.IfcMeshBatchReceived = null;
-                    ifcObject = ifcImporter.LoadIfcGeometry(fileName);
+                    // Import method returns imported 3D models in a SharpEngine's GroupNode object
+                    // (each IfcMesh is importer as a MeshModelNode object).
+                    var importedIfcModel = ifcImporter.Import(fileName);
+                    _importedGroupNode.Add(importedIfcModel);
+                    ifcObject = null;
+
+                    CompleteLoadingIfcFile();
+
+                    var modelNodesCount = 0;
+                    importedIfcModel.ForEachChild<MeshModelNode>(m => modelNodesCount++);
+
+                    // Importing as GroupNode does not provide the ifcObject, so we cannot get the additional object info and spaces count.
+                    _infoTextBox?.SetText($"{modelNodesCount} MeshModelNode objects loaded from\n{System.IO.Path.GetFileName(fileName)} file");
+
+                    // We could also call ifcImporter.LoadIfcGeometry on the main thread.
+                    // The method returns the fully loaded ifcObject.
+                    // We will not process the mesh batches as they are loaded from ifc file, so set IfcMeshBatchReceived to null.
+                    //ifcImporter.IfcMeshBatchReceived = null; 
+                    //ifcImporter.IfcModelMetadataReceived = null;
+                    //ifcObject = ifcImporter.LoadIfcGeometry(fileName);
                 }
             }
 
@@ -282,6 +301,9 @@ public class IfcImporterSample : CommonSample
                     ShowOptimizedIfcObject(ifcObject, _importedGroupNode);
                 else
                     ShowIfcObject(ifcObject, _importedGroupNode);
+
+                if (_loadAsJson)
+                    CompleteLoadingIfcFile();
             }
 
             _lastImportedFileName = fileName;
@@ -294,9 +316,6 @@ public class IfcImporterSample : CommonSample
             ShowErrorMessage("Error importing file:\n" + ex.Message);
             return;
         }
-
-        if (!_useBatchImport || _loadAsJson)
-            CompleteLoadingIfcFile();
     }
 
     private void OnIfcModelMetadataReceived(string json)
